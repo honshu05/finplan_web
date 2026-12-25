@@ -1,9 +1,8 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, type ComponentType, type ReactNode } from 'react';
 import {
   BarChart3,
   TrendingUp,
   ShieldAlert,
-  FileText,
   X,
   Plus,
   Minus,
@@ -67,7 +66,7 @@ const formatLakhs = (valInRupees: number) => {
 
 const formatAxisCrores = (valInRupees: number) => (valInRupees / 1e7).toFixed(1);
 
-const HeaderStyle = 'text-[12px] font-black uppercase tracking-[0.3em] text-accent/80 border-b border-white/5 pb-3 mb-5 block';
+type PhaseAlloc = { equity: number; debt: number };
 
 export default function App() {
   const [showYieldNotice, setShowYieldNotice] = useState(true);
@@ -79,8 +78,9 @@ export default function App() {
   const [activePhaseTab, setActivePhaseTab] = useState<1 | 2 | 3>(1);
 
   // V0.4: strategy mode toggle
-  const [strategyMode, setStrategyMode] = useState<'manual' | 'optimized'>('manual');
+  const [rawStrategyMode, setStrategyMode] = useState<'manual' | 'optimized'>('manual');
   const [optimizedResult, setOptimizedResult] = useState<OptimizedStrategy | null>(null);
+  const [optimizedKey, setOptimizedKey] = useState<string | null>(null);
   const [isOptimizing, setIsOptimizing] = useState(false);
 
   const togglePanel = (panelKey: string) => {
@@ -115,7 +115,6 @@ export default function App() {
   const [indiaData, setIndiaData] = useState<HistoricalDataRecord[]>([]);
   const [chinaData, setChinaData] = useState<HistoricalDataRecord[]>([]);
   const [japanData, setJapanData] = useState<HistoricalDataRecord[]>([]);
-  const [isLoadingCSV, setIsLoadingCSV] = useState(false);
 
   const parseCSV = (csvText: string): HistoricalDataRecord[] => {
     const lines = csvText.split('\n');
@@ -142,7 +141,6 @@ export default function App() {
 
   useEffect(() => {
     const loadData = async () => {
-      setIsLoadingCSV(true);
       try {
         const base = import.meta.env.BASE_URL ? (import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`) : './';
         const [resIn, resCh, resJp] = await Promise.all([
@@ -164,8 +162,6 @@ export default function App() {
         setJapanData(parseCSV(resJp));
       } catch (err) {
         console.error('Error fetching historical CSVs:', err);
-      } finally {
-        setIsLoadingCSV(false);
       }
     };
     loadData();
@@ -194,17 +190,18 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleEsc);
   }, []);
 
-  // Reset to manual when inputs/stress change
-  useEffect(() => {
-    setStrategyMode('manual');
-    setOptimizedResult(null);
-  }, [inputs.currentAge, inputs.retirementAge, inputs.endAge,
-      inputs.domesticEquity, inputs.intlEquity, inputs.fdAssets, inputs.debtMfAssets,
-      inputs.goldAssets, inputs.silverAssets, inputs.annualSavings, inputs.rebalanceYears,
-      inputs.incomeGrowthRate, inputs.monthlyExpenses, inputs.medicalInsurance,
-      inputs.macroRegime, inputs.runMode, inputs.historicalStartYear, inputs.altsEnabled,
-      stressParams.mktReturn, stressParams.illFreq, stressParams.illAmt,
-      enableStress]);
+  // Derive active strategy mode so changing inputs/stress cleanly falls back to manual without an effect
+  const inputKey = JSON.stringify([
+    inputs.currentAge, inputs.retirementAge, inputs.endAge,
+    inputs.domesticEquity, inputs.intlEquity, inputs.fdAssets, inputs.debtMfAssets,
+    inputs.goldAssets, inputs.silverAssets, inputs.annualSavings, inputs.rebalanceYears,
+    inputs.incomeGrowthRate, inputs.monthlyExpenses, inputs.medicalInsurance,
+    inputs.macroRegime, inputs.runMode, inputs.historicalStartYear, inputs.altsEnabled,
+    stressParams.mktReturn, stressParams.illFreq, stressParams.illAmt,
+    enableStress,
+  ]);
+  const strategyMode: 'manual' | 'optimized' =
+    rawStrategyMode === 'optimized' && optimizedResult && optimizedKey === inputKey ? 'optimized' : 'manual';
 
   // Effective allocations (manual or optimized)
   const effectiveInputs: SimulationInputs = useMemo(() => {
@@ -294,10 +291,11 @@ export default function App() {
     setTimeout(() => {
       const result = optimizeRebalancingTargets(inputs, stressParams, enableStress);
       setOptimizedResult(result);
+      setOptimizedKey(inputKey);
       setStrategyMode('optimized');
       setIsOptimizing(false);
     }, 30);
-  }, [inputs, stressParams, enableStress]);
+  }, [inputs, stressParams, enableStress, inputKey]);
 
   return (
     <div className="bg-background text-white min-h-screen font-sans select-none print:bg-white print:text-black print:min-h-0 print:h-auto overflow-x-hidden">
@@ -730,7 +728,7 @@ export default function App() {
                   <PhaseModalContent
                     title="Phase 1: Retirement Transition" age={inputs.retirementAge}
                     alloc={inputs.phase1Alloc}
-                    onChange={(newAlloc: any) => setInputs({ ...inputs, phase1Alloc: newAlloc })}
+                    onChange={(newAlloc: PhaseAlloc) => setInputs({ ...inputs, phase1Alloc: newAlloc })}
                     triggerDesc={`Triggers at Age ${inputs.retirementAge} if Equity > 50%.`}
                     taxDesc="Sells excess equities to reach targets, triggering 12.5% LTCG on liquidated amount."
                   />
@@ -739,7 +737,7 @@ export default function App() {
                   <PhaseModalContent
                     title="Phase 2: Mid-Retirement Adjustment" age={70}
                     alloc={inputs.phase2Alloc}
-                    onChange={(newAlloc: any) => setInputs({ ...inputs, phase2Alloc: newAlloc })}
+                    onChange={(newAlloc: PhaseAlloc) => setInputs({ ...inputs, phase2Alloc: newAlloc })}
                     triggerDesc="Triggers at Age 70 if Equity > 30%."
                     taxDesc="Sells excess equities to reach targets, triggering 12.5% LTCG on liquidated amount."
                   />
@@ -748,7 +746,7 @@ export default function App() {
                   <PhaseModalContent
                     title="Phase 3: Late Retirement Preservation" age={80}
                     alloc={inputs.phase3Alloc}
-                    onChange={(newAlloc: any) => setInputs({ ...inputs, phase3Alloc: newAlloc })}
+                    onChange={(newAlloc: PhaseAlloc) => setInputs({ ...inputs, phase3Alloc: newAlloc })}
                     triggerDesc="Triggers at Age 80 if Equity > 10%."
                     taxDesc="Sells excess equities to reach targets, triggering 12.5% LTCG on liquidated amount."
                   />
@@ -1150,11 +1148,12 @@ export default function App() {
                         <Tooltip
                           contentStyle={{ backgroundColor: '#0F1219', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '12px' }}
                           itemStyle={{ color: '#fff' }}
-                          formatter={(val: any, name: any) => {
-                            if (name === 'Balance') return [formatToCrores(val), 'Portfolio Balance'];
-                            if (name === 'Expense') return [formatToCrores(val), 'Expenses Burn'];
-                            if (name === 'Shock') return [formatToCrores(val), 'Crisis Shock'];
-                            return [formatToCrores(val), name];
+                          formatter={(val: number | string | undefined, name: string | number | undefined) => {
+                            const num = Number(val ?? 0);
+                            if (name === 'Balance') return [formatToCrores(num), 'Portfolio Balance'];
+                            if (name === 'Expense') return [formatToCrores(num), 'Expenses Burn'];
+                            if (name === 'Shock') return [formatToCrores(num), 'Crisis Shock'];
+                            return [formatToCrores(num), String(name ?? '')];
                           }}
                         />
                         <Area type="monotone" dataKey="Balance" stroke={HEX.accent} strokeWidth={4} fillOpacity={0.06} fill={HEX.accent} />
@@ -1178,13 +1177,14 @@ export default function App() {
                         <Tooltip
                           contentStyle={{ backgroundColor: '#0F1219', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '12px' }}
                           itemStyle={{ color: '#fff' }}
-                          formatter={(val: any, name: any) => {
+                          formatter={(val: number | string | undefined, name: string | number | undefined) => {
                             const names: Record<string, string> = {
                               Bucket1: 'Bucket 1 (Liquid LDI Debt)',
                               Bucket2: 'Bucket 2 (Transition Core 30/70)',
                               Bucket3: 'Bucket 3 (High-Octane Equity/Gold)',
                             };
-                            return [formatToCrores(val), names[name] ?? name];
+                            const key = String(name ?? '');
+                            return [formatToCrores(Number(val ?? 0)), names[key] ?? key];
                           }}
                         />
                         <Area type="monotone" dataKey="Bucket1" stackId="1" stroke="#7367F0" strokeWidth={2} fill="#7367F0" fillOpacity={0.4} />
@@ -1209,7 +1209,7 @@ export default function App() {
                           <Tooltip
                             contentStyle={{ backgroundColor: '#0F1219', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '12px' }}
                             itemStyle={{ color: '#fff' }}
-                            formatter={(val: any, name: any) => {
+                            formatter={(val: number | string | undefined, name: string | number | undefined) => {
                               const labels: Record<string, string> = {
                                 EqSourced: 'Equity Drawn (incl. LTCG harvest)',
                                 DbSourced: 'Debt Drawn',
@@ -1217,7 +1217,8 @@ export default function App() {
                                 LTCGTaxPaid: 'LTCG Tax Paid',
                                 SlabTaxPaid: 'Slab Tax Paid',
                               };
-                              return [formatLakhs(val), labels[name] ?? name];
+                              const key = String(name ?? '');
+                              return [formatLakhs(Number(val ?? 0)), labels[key] ?? key];
                             }}
                           />
                           {/* Stacked sourcing areas */}
@@ -1536,7 +1537,14 @@ function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: b
   );
 }
 
-function PhaseModalContent({ title, age, alloc, onChange, triggerDesc, taxDesc }: any) {
+function PhaseModalContent({ title, age, alloc, onChange, triggerDesc, taxDesc }: {
+  title: string;
+  age: number;
+  alloc: PhaseAlloc;
+  onChange: (newAlloc: PhaseAlloc) => void;
+  triggerDesc: string;
+  taxDesc: string;
+}) {
   const equity = alloc.equity;
   const debt   = alloc.debt;
   const other  = Math.max(0, 100 - (equity + debt));
@@ -1600,7 +1608,12 @@ function PhaseModalContent({ title, age, alloc, onChange, triggerDesc, taxDesc }
   );
 }
 
-function LegendItem({ color, label, dashed, isBar }: any) {
+function LegendItem({ color, label, dashed, isBar }: {
+  color: string;
+  label: string;
+  dashed?: boolean;
+  isBar?: boolean;
+}) {
   return (
     <div className="flex items-center gap-3">
       {isBar ? (
@@ -1613,7 +1626,16 @@ function LegendItem({ color, label, dashed, isBar }: any) {
   );
 }
 
-function HorizontalInputLarge({ label, value, min, max, step = 1, onChange, compact, disabled }: any) {
+function HorizontalInputLarge({ label, value, min, max, step = 1, onChange, compact, disabled }: {
+  label: string;
+  value: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  onChange: (val: number) => void;
+  compact?: boolean;
+  disabled?: boolean;
+}) {
   return (
     <div className={cn('flex items-center justify-between gap-2', compact ? 'py-0.5' : 'py-1.5', disabled && 'opacity-50')}>
       <span className="text-[10px] font-black uppercase text-white/30 tracking-widest flex-1">{label}</span>
@@ -1627,7 +1649,14 @@ function HorizontalInputLarge({ label, value, min, max, step = 1, onChange, comp
   );
 }
 
-function InputGroup({ label, value, min, max, step = 1, onChange }: any) {
+function InputGroup({ label, value, min, max, step = 1, onChange }: {
+  label: string;
+  value: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  onChange: (val: number) => void;
+}) {
   return (
     <div className="space-y-1.5">
       <label className="text-[10px] uppercase font-black text-accent tracking-[0.2em] block opacity-80 pl-1">{label}</label>
@@ -1640,7 +1669,15 @@ function InputGroup({ label, value, min, max, step = 1, onChange }: any) {
   );
 }
 
-function CollapsiblePanel({ title, children, panelKey, activePanel, toggle, icon: Icon, toggleSwitch }: any) {
+function CollapsiblePanel({ title, children, panelKey, activePanel, toggle, icon: Icon, toggleSwitch }: {
+  title: string;
+  children: ReactNode;
+  panelKey: string;
+  activePanel: string | null;
+  toggle: (panelKey: string) => void;
+  icon?: ComponentType<{ className?: string }>;
+  toggleSwitch?: ReactNode;
+}) {
   const isOpen = activePanel === panelKey;
   return (
     <div className="border border-white/5 bg-white/[0.01] rounded-xl overflow-hidden shadow-md">
