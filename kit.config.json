@@ -27,6 +27,9 @@
     "homes": {
       "direct-fetch": [
         "src/utils/csvLoader.ts"
+      ],
+      "own-popup": [
+        "src/components/Modal.tsx"
       ]
     },
     "off": {}
@@ -148,6 +151,14 @@
         "run",
         "-s",
         "typecheck"
+      ],
+      "cwd": "."
+    },
+    {
+      "name": "frontend tests",
+      "run": [
+        "npm",
+        "test"
       ],
       "cwd": "."
     },

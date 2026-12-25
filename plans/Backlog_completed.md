@@ -12,3 +12,12 @@
 | [A8](archive/A8.md) | P1: Remove unused obfuscator and singlefile devDependencies | 2026-12-25 |
 | [A11](archive/A11.md) | P2: Remove unused Vite starter assets and App.css | 2026-12-25 |
 | [A13](archive/A13.md) | P2: Centralize INR money formatting helpers | 2026-12-25 |
+| [A4](archive/A4.md) | P1: Add typecheck script and Vitest unit tests for financeV2.ts | 2026-12-25 |
+| [A10](archive/A10.md) | P2: Split oversized AppV2.tsx and financeV2.ts below 500 lines | 2026-12-25 |
+| [A12](archive/A12.md) | P2: Externalize hardcoded fiscal years, CSV bounds and tax slabs | 2026-12-25 |
+| [A14](archive/A14.md) | P2: Extract accessible Modal component with focus trap | 2026-12-25 |
+| [A15](archive/A15.md) | P3: Fix accessibility labels, ARIA attributes, title and theme tokens | 2026-12-25 |
+| [A16](archive/A16.md) | P3: Raise sub-11px text to minimum 11px | 2026-12-25 |
+| [A17](archive/A17.md) | P3: Replace hardcoded hex colors with @theme tokens | 2026-12-25 |
+| [A18](archive/A18.md) | P3: Replace endless idle animations and emoji icons with Lucide icons | 2026-12-25 |
+| [A19](archive/A19.md) | P3: Scope print CSS selectors and split vendor bundles | 2026-12-25 |

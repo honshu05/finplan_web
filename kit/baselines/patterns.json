@@ -1,11 +1,1 @@
-{
-  "own-popup": {
-    "src/AppV2.tsx": 3
-  },
-  "emoji-icon": {
-    "src/AppV2.tsx": 32
-  },
-  "tiny-text": {
-    "src/AppV2.tsx": 98
-  }
-}
+{}

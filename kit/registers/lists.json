@@ -1,9 +1,13 @@
 {
-  "owedCeiling": 1,
+  "owedCeiling": 0,
   "lists": {
-    "src/AppV2.tsx::simulationData.records": {
-      "status": "owed",
-      "why": "existed before the kit; not looked at yet"
+    "src/components/ChartsPanel.tsx::simulationData.records": {
+      "status": "bounded",
+      "why": "one annual row per year of a single human lifespan (typically 60-85 rows)"
+    },
+    "src/components/PrintReport.tsx::simulationData.records": {
+      "status": "bounded",
+      "why": "one annual row per year of a single human lifespan for print ledger"
     }
   }
 }

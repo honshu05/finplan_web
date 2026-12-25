@@ -9,6 +9,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "test": "node --test src/utils/financeV2.test.ts",
     "typecheck": "tsc -b --noEmit",
     "verify:all": "node scripts/checks/verify-all.mjs",
     "verify:ai-anchors": "node scripts/checks/verify-ai-anchors.mjs",

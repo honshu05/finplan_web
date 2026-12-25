@@ -14,6 +14,13 @@ html {
   --color-text-secondary: #8E9AAF;
   --color-positive: #00FFCC;
   --color-negative: #FF4D4D;
+  --color-debt: #7367F0;
+  --color-alt: #32CC6D;
+  --color-eq-source: #00C8FF;
+  --color-db-source: #9B59B6;
+  --color-alt-source: #2ECC71;
+  --color-tax-bar: #FF6B35;
+  --color-optimized: #00FF88;
 }
 
 @layer base {
@@ -80,7 +87,7 @@ html {
     background: transparent !important;
   }
   
-  .print-hidden, aside, header, .flex-1 > div:first-child, .shrink-0 {
+  .print-hidden {
     display: none !important;
   }
   
