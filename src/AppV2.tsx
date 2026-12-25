@@ -31,6 +31,8 @@ import {
 
 import { runSimulation, optimizeRebalancingTargets } from './utils/financeV2';
 import type { SimulationInputs, SimulationRecord, OptimizedStrategy, HistoricalDataRecord } from './utils/financeV2';
+import { formatToCrores, formatLakhs, formatAxisCrores } from './utils/format';
+import { fetchTextWithTimeout } from './utils/csvLoader';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -53,20 +55,9 @@ const HEX = {
   optimized: '#00FF88',
 };
 
-const formatToCrores = (valInRupees: number) => {
-  if (valInRupees < 0) return '₹ 0.00 Cr';
-  const crores = valInRupees / 1e7;
-  return `₹ ${crores.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Cr`;
-};
-
-const formatLakhs = (valInRupees: number) => {
-  if (valInRupees <= 0) return '–';
-  return `₹ ${(valInRupees / 1e5).toFixed(2)} L`;
-};
-
-const formatAxisCrores = (valInRupees: number) => (valInRupees / 1e7).toFixed(1);
-
 type PhaseAlloc = { equity: number; debt: number };
+const toNum = (v: number | string | readonly (string | number)[] | undefined): number =>
+  Array.isArray(v) ? Number(v[0] ?? 0) : Number(v ?? 0);
 
 export default function App() {
   const [showYieldNotice, setShowYieldNotice] = useState(true);
@@ -115,6 +106,7 @@ export default function App() {
   const [indiaData, setIndiaData] = useState<HistoricalDataRecord[]>([]);
   const [chinaData, setChinaData] = useState<HistoricalDataRecord[]>([]);
   const [japanData, setJapanData] = useState<HistoricalDataRecord[]>([]);
+  const [csvError, setCsvError] = useState<string | null>(null);
 
   const parseCSV = (csvText: string): HistoricalDataRecord[] => {
     const lines = csvText.split('\n');
@@ -140,31 +132,26 @@ export default function App() {
   };
 
   useEffect(() => {
+    const controller = new AbortController();
     const loadData = async () => {
       try {
         const base = import.meta.env.BASE_URL ? (import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`) : './';
         const [resIn, resCh, resJp] = await Promise.all([
-          fetch(`${base}historical_asset_data_clean.csv`).then(r => {
-            if (!r.ok) throw new Error(`HTTP ${r.status}`);
-            return r.text();
-          }),
-          fetch(`${base}historical_asset_data_china.csv`).then(r => {
-            if (!r.ok) throw new Error(`HTTP ${r.status}`);
-            return r.text();
-          }),
-          fetch(`${base}historical_asset_data_japan.csv`).then(r => {
-            if (!r.ok) throw new Error(`HTTP ${r.status}`);
-            return r.text();
-          })
+          fetchTextWithTimeout(`${base}historical_asset_data_clean.csv`, { signal: controller.signal }),
+          fetchTextWithTimeout(`${base}historical_asset_data_china.csv`, { signal: controller.signal }),
+          fetchTextWithTimeout(`${base}historical_asset_data_japan.csv`, { signal: controller.signal }),
         ]);
         setIndiaData(parseCSV(resIn));
         setChinaData(parseCSV(resCh));
         setJapanData(parseCSV(resJp));
+        setCsvError(null);
       } catch (err) {
-        console.error('Error fetching historical CSVs:', err);
+        if (controller.signal.aborted) return;
+        setCsvError(err instanceof Error ? err.message : 'Unable to load historical market data.');
       }
     };
     loadData();
+    return () => controller.abort();
   }, []);
 
   const [stressParams, setStressParams] = useState({
@@ -176,8 +163,8 @@ export default function App() {
   const [enableRebalance, setEnableRebalance] = useState(true);
   const [enableStress, setEnableStress] = useState(true);
 
-  // V0.4: three-way view mode
-  const [viewMode, setViewMode] = useState<'chart' | 'decumulation' | 'audit' | 'rebalanceReport'>('chart');
+  // V0.4: view mode
+  const [viewMode, setViewMode] = useState<'chart' | 'buckets' | 'decumulation' | 'audit' | 'rebalanceReport'>('chart');
 
   useEffect(() => {
     const handleEsc = (event: KeyboardEvent) => {
@@ -619,15 +606,15 @@ export default function App() {
 
                   {/* Checkbox */}
                   <div className="flex items-start gap-3 text-left py-2 select-none">
-                    <input
-                      type="checkbox"
-                      id="agreeDisclaimer"
-                      checked={disclaimerAgreed}
-                      onChange={(e) => setDisclaimerAgreed(e.target.checked)}
-                      className="w-4 h-4 rounded accent-accent mt-0.5 cursor-pointer bg-white/5 border border-white/10"
-                    />
-                    <label htmlFor="agreeDisclaimer" className="text-[10px] font-black uppercase tracking-wider text-white/70 cursor-pointer">
-                      I have read and agree to the General Disclaimer & Compliance Consent terms. I understand this is a simulation tool only.
+                    <label htmlFor="agreeDisclaimer" className="flex items-start gap-3 text-[11px] font-black uppercase tracking-wider text-white/80 cursor-pointer min-h-6">
+                      <input
+                        type="checkbox"
+                        id="agreeDisclaimer"
+                        checked={disclaimerAgreed}
+                        onChange={(e) => setDisclaimerAgreed(e.target.checked)}
+                        className="w-5 h-5 min-w-5 min-h-5 rounded accent-accent mt-0.5 cursor-pointer bg-white/5 border border-white/10 shrink-0"
+                      />
+                      <span>I have read and agree to the General Disclaimer &amp; Compliance Consent terms. I understand this is a simulation tool only.</span>
                     </label>
                   </div>
                 </div>
@@ -653,7 +640,7 @@ export default function App() {
         {showOnboarding && (
           <div className="fixed inset-0 z-[300] bg-black/98 backdrop-blur-3xl flex items-center justify-center p-10 animate-in fade-in zoom-in-95 duration-700">
             <div className="max-w-4xl w-full glass-card border-accent/20 relative overflow-hidden flex flex-col max-h-[90vh]">
-              <button onClick={() => setShowOnboarding(false)} className="absolute top-6 right-6 text-text-secondary hover:text-white z-10 p-2"><X className="w-5 h-5" /></button>
+              <button aria-label="Close onboarding dialog" onClick={() => setShowOnboarding(false)} className="absolute top-6 right-6 text-text-secondary hover:text-white z-10 p-2 min-w-8 min-h-8 flex items-center justify-center"><X className="w-5 h-5" /></button>
               <div className="flex-1 overflow-y-auto pt-4 px-12 pb-10 lg:pt-6 lg:px-16 no-scrollbar">
                 <h2 className="text-2xl font-black mb-8 text-white tracking-widest text-center uppercase border-b border-white/10 pb-4 opacity-80">Enter your baseline data here</h2>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
@@ -695,8 +682,9 @@ export default function App() {
           <div className="fixed inset-0 z-[350] bg-black/95 backdrop-blur-2xl flex items-center justify-center p-6 animate-in fade-in duration-300">
             <div className="max-w-2xl w-full glass p-8 border-accent/20 relative overflow-hidden flex flex-col max-h-[90vh] shadow-3xl">
               <button
+                aria-label="Close rebalancing dialog"
                 onClick={() => setShowRebalanceModal(false)}
-                className="absolute top-6 right-6 text-white/40 hover:text-white transition-colors p-2 cursor-pointer border-0 bg-transparent"
+                className="absolute top-6 right-6 text-white/60 hover:text-white transition-colors p-2 min-w-8 min-h-8 flex items-center justify-center cursor-pointer border-0 bg-transparent"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -773,23 +761,31 @@ export default function App() {
               FinPlan <span className="text-accent underline decoration-accent/20">Suite V2.0</span>
             </h1>
             {strategyMode === 'optimized' && (
-              <span className="text-[9px] font-black uppercase tracking-widest text-[#00FF88] bg-[#00FF88]/10 border border-[#00FF88]/30 px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
-                <Zap className="w-2.5 h-2.5" /> Optimized
+              <span className="text-[11px] font-black uppercase tracking-widest text-[#00FF88] bg-[#00FF88]/10 border border-[#00FF88]/30 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <Zap className="w-3 h-3" /> Optimized
               </span>
             )}
           </div>
 
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-1 bg-white/5 rounded-lg p-0.5 border border-white/10">
-              <button onClick={() => setZoomLevel(prev => Math.max(0.7, prev - 0.05))} className="p-1.5 hover:bg-white/10 rounded-md transition-colors"><Minus className="w-3.5 h-3.5" /></button>
-              <span className="text-[11px] font-black w-10 text-center opacity-40 font-mono">{(zoomLevel * 100).toFixed(0)}%</span>
-              <button onClick={() => setZoomLevel(prev => Math.min(1.3, prev + 0.05))} className="p-1.5 hover:bg-white/10 rounded-md transition-colors"><Plus className="w-3.5 h-3.5" /></button>
+              <button aria-label="Zoom out" onClick={() => setZoomLevel(prev => Math.max(0.7, prev - 0.05))} className="p-1.5 min-w-7 min-h-7 flex items-center justify-center hover:bg-white/10 rounded-md transition-colors"><Minus className="w-3.5 h-3.5" /></button>
+              <span className="text-[11px] font-black w-11 text-center text-text-secondary font-mono">{(zoomLevel * 100).toFixed(0)}%</span>
+              <button aria-label="Zoom in" onClick={() => setZoomLevel(prev => Math.min(1.3, prev + 0.05))} className="p-1.5 min-w-7 min-h-7 flex items-center justify-center hover:bg-white/10 rounded-md transition-colors"><Plus className="w-3.5 h-3.5" /></button>
             </div>
             <button onClick={handleExportPDF} className="bg-accent text-background px-6 py-2 rounded-lg text-xs font-black uppercase tracking-widest shadow-xl shadow-accent/20 transition-transform active:scale-95 flex items-center gap-2">
               <Printer className="w-3.5 h-3.5" /> PRINT REPORT
             </button>
           </div>
         </header>
+
+        {/* ── DATA LOAD ERROR BANNER ── */}
+        {csvError && (
+          <div role="alert" className="mx-6 mt-3 px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-200 flex items-center justify-between gap-4 print:hidden">
+            <span>Historical market data could not be loaded: {csvError}</span>
+            <button type="button" onClick={() => window.location.reload()} className="px-3 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-xs font-bold cursor-pointer border-0 text-white">Retry</button>
+          </div>
+        )}
 
         {/* ── MAIN WORKSPACE ── */}
         <div className="flex flex-1 overflow-hidden" style={{ zoom: zoomLevel }}>
@@ -869,7 +865,7 @@ export default function App() {
                     <span className="text-[9px] font-black uppercase tracking-widest text-white/80 block">3-Bucket ALTS Engine</span>
                     <span className="text-[8px] font-bold text-white/45 uppercase tracking-wider block">Dynamic Cash Refilling</span>
                   </div>
-                  <ToggleSwitch checked={!!inputs.altsEnabled} onChange={(v) => setInputs({ ...inputs, altsEnabled: v })} />
+                  <ToggleSwitch label="Toggle 3-bucket ALTS engine" checked={!!inputs.altsEnabled} onChange={(v) => setInputs({ ...inputs, altsEnabled: v })} />
                 </div>
               </div>
             </CollapsiblePanel>
@@ -926,7 +922,7 @@ export default function App() {
               activePanel={activePanel}
               toggle={togglePanel}
               icon={Sliders}
-              toggleSwitch={<ToggleSwitch checked={enableRebalance} onChange={setEnableRebalance} />}
+              toggleSwitch={<ToggleSwitch label="Toggle staged rebalancing" checked={enableRebalance} onChange={setEnableRebalance} />}
             >
               {enableRebalance ? (
                 <div className="space-y-4 mt-1 animate-in fade-in duration-200">
@@ -1020,7 +1016,7 @@ export default function App() {
               activePanel={activePanel}
               toggle={togglePanel}
               icon={ShieldAlert}
-              toggleSwitch={<ToggleSwitch checked={enableStress} onChange={setEnableStress} />}
+              toggleSwitch={<ToggleSwitch label="Toggle stress testing" checked={enableStress} onChange={setEnableStress} />}
             >
               {enableStress ? (
                 <div className="space-y-4 mt-2 animate-in fade-in zoom-in-95 duration-200 text-xs">
@@ -1061,7 +1057,7 @@ export default function App() {
                       </span>
                     )}
                   </div>
-                  <Activity className="w-10 h-10 opacity-30 animate-pulse" />
+                  <Activity className="w-10 h-10 text-accent/50" />
                 </div>
 
                 <div className="col-span-6 lg:col-span-3 border border-white/5 bg-white/[0.01] rounded-2xl p-6 flex flex-col justify-center">
@@ -1148,8 +1144,8 @@ export default function App() {
                         <Tooltip
                           contentStyle={{ backgroundColor: '#0F1219', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '12px' }}
                           itemStyle={{ color: '#fff' }}
-                          formatter={(val: number | string | undefined, name: string | number | undefined) => {
-                            const num = Number(val ?? 0);
+                          formatter={(val: number | string | readonly (string | number)[] | undefined, name: string | number | undefined) => {
+                            const num = toNum(val);
                             if (name === 'Balance') return [formatToCrores(num), 'Portfolio Balance'];
                             if (name === 'Expense') return [formatToCrores(num), 'Expenses Burn'];
                             if (name === 'Shock') return [formatToCrores(num), 'Crisis Shock'];
@@ -1177,14 +1173,14 @@ export default function App() {
                         <Tooltip
                           contentStyle={{ backgroundColor: '#0F1219', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '12px' }}
                           itemStyle={{ color: '#fff' }}
-                          formatter={(val: number | string | undefined, name: string | number | undefined) => {
+                          formatter={(val: number | string | readonly (string | number)[] | undefined, name: string | number | undefined) => {
                             const names: Record<string, string> = {
                               Bucket1: 'Bucket 1 (Liquid LDI Debt)',
                               Bucket2: 'Bucket 2 (Transition Core 30/70)',
                               Bucket3: 'Bucket 3 (High-Octane Equity/Gold)',
                             };
                             const key = String(name ?? '');
-                            return [formatToCrores(Number(val ?? 0)), names[key] ?? key];
+                            return [formatToCrores(toNum(val)), names[key] ?? key];
                           }}
                         />
                         <Area type="monotone" dataKey="Bucket1" stackId="1" stroke="#7367F0" strokeWidth={2} fill="#7367F0" fillOpacity={0.4} />
@@ -1209,7 +1205,7 @@ export default function App() {
                           <Tooltip
                             contentStyle={{ backgroundColor: '#0F1219', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '12px' }}
                             itemStyle={{ color: '#fff' }}
-                            formatter={(val: number | string | undefined, name: string | number | undefined) => {
+                            formatter={(val: number | string | readonly (string | number)[] | undefined, name: string | number | undefined) => {
                               const labels: Record<string, string> = {
                                 EqSourced: 'Equity Drawn (incl. LTCG harvest)',
                                 DbSourced: 'Debt Drawn',
@@ -1218,7 +1214,7 @@ export default function App() {
                                 SlabTaxPaid: 'Slab Tax Paid',
                               };
                               const key = String(name ?? '');
-                              return [formatLakhs(Number(val ?? 0)), labels[key] ?? key];
+                              return [formatLakhs(toNum(val)), labels[key] ?? key];
                             }}
                           />
                           {/* Stacked sourcing areas */}
@@ -1326,7 +1322,7 @@ export default function App() {
                     <div className="overflow-auto h-full custom-scrollbar space-y-6 max-w-4xl mx-auto py-4">
                       <div className="p-8 bg-white/[0.02] border border-white/10 rounded-2xl space-y-6">
                         <div className="text-base font-black uppercase tracking-widest text-[#00FF88] border-b border-white/5 pb-3 flex items-center gap-2">
-                          <Zap className="w-5 h-5 animate-pulse text-[#00FF88]" /> Milestone Rebalancing Strategy &amp; Tax Report
+                          <Zap className="w-5 h-5 text-[#00FF88]" /> Milestone Rebalancing Strategy &amp; Tax Report
                         </div>
                         
                         <div className="space-y-4">
@@ -1519,19 +1515,22 @@ export default function App() {
 
 // ── UI COMPONENTS ────────────────────────────────────────────
 
-function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+function ToggleSwitch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
       onClick={(e) => { e.stopPropagation(); onChange(!checked); }}
       className={cn(
-        'relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full border border-transparent transition-colors duration-200 ease-in-out focus:outline-none align-middle',
-        checked ? 'bg-accent' : 'bg-white/10'
+        'relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border border-transparent px-0.5 transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-accent align-middle',
+        checked ? 'bg-accent' : 'bg-white/20'
       )}
     >
       <span className={cn(
-        'pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out',
-        checked ? 'translate-x-3.5' : 'translate-x-0'
+        'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out',
+        checked ? 'translate-x-5' : 'translate-x-0'
       )} />
     </button>
   );
@@ -1638,7 +1637,7 @@ function HorizontalInputLarge({ label, value, min, max, step = 1, onChange, comp
 }) {
   return (
     <div className={cn('flex items-center justify-between gap-2', compact ? 'py-0.5' : 'py-1.5', disabled && 'opacity-50')}>
-      <span className="text-[10px] font-black uppercase text-white/30 tracking-widest flex-1">{label}</span>
+      <span className="text-[11px] font-black uppercase text-white/70 tracking-wider flex-1">{label}</span>
       <input
         type="number" min={min} max={max} step={step} value={value}
         disabled={disabled}

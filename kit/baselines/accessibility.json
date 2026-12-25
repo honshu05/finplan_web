@@ -1,0 +1,8 @@
+{
+  "public /finplan_web/ light": {
+    "color-contrast": 16
+  },
+  "public /finplan_web/ dark": {
+    "color-contrast": 16
+  }
+}

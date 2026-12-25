@@ -24,7 +24,11 @@
   },
   "patterns": {
     "//": "homes: files allowed to do what a rule forbids, e.g. {\"direct-fetch\": [\"src/net/request.ts\"]}. off: {\"rule\": \"reason\"}.",
-    "homes": {},
+    "homes": {
+      "direct-fetch": [
+        "src/utils/csvLoader.ts"
+      ]
+    },
     "off": {}
   },
   "secrets": {
@@ -137,6 +141,16 @@
   },
   "network": [],
   "suites": [
+    {
+      "name": "typecheck",
+      "run": [
+        "npm",
+        "run",
+        "-s",
+        "typecheck"
+      ],
+      "cwd": "."
+    },
     {
       "name": "lint",
       "run": [

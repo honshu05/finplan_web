@@ -1,20 +1,11 @@
 {
-  "direct-fetch": {
-    "src/AppV2.tsx": 3
-  },
   "own-popup": {
-    "src/AppV2.tsx": 3
-  },
-  "own-number-format": {
-    "src/AppV2.tsx": 1
-  },
-  "endless-animation": {
     "src/AppV2.tsx": 3
   },
   "emoji-icon": {
     "src/AppV2.tsx": 32
   },
   "tiny-text": {
-    "src/AppV2.tsx": 101
+    "src/AppV2.tsx": 98
   }
 }
