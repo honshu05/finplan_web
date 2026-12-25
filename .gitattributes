@@ -1,0 +1,9 @@
+# New files are LF. For an app that already has CRLF files, list them as `-text` instead of converting them.
+*.sh text eol=lf
+*.mjs text eol=lf
+.githooks/* text eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.pdf binary
+*.xlsx binary

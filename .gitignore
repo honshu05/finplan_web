@@ -8,9 +8,10 @@ pnpm-debug.log*
 lerna-debug.log*
 
 # Dependencies and Build
-node_modules
-dist
+node_modules/
+dist/
 dist-ssr
+build/
 *.local
 backups
 
@@ -18,8 +19,25 @@ backups
 .env
 .env.*
 !.env.example
+!.env.*.example
+deploy/cloud.env
+*.pem
+*.p12
+*.key
 
-# Editor directories and files
+# Tools & test artifacts
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+test-results/
+playwright-report/
+.run/
+
+# Editor directories, OS, and local AI settings
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -29,3 +47,9 @@ backups
 *.njsproj
 *.sln
 *.sw?
+.claude/settings.local.json
+
+# Real data never belongs here
+*.dump
+*.backup
+/uploads/

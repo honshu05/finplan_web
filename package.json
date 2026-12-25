@@ -8,7 +8,32 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "verify:all": "node scripts/checks/verify-all.mjs",
+    "verify:ai-anchors": "node scripts/checks/verify-ai-anchors.mjs",
+    "verify:backlog": "node scripts/checks/verify-backlog.mjs",
+    "verify:cloud-config": "node scripts/checks/verify-cloud-config.mjs",
+    "verify:contrast": "node scripts/checks/verify-contrast.mjs",
+    "verify:dependency-audit": "node scripts/checks/verify-dependency-audit.mjs",
+    "verify:docs-links": "node scripts/checks/verify-docs-links.mjs",
+    "verify:env-example": "node scripts/checks/verify-env-example.mjs",
+    "verify:hosting-headers": "node scripts/checks/verify-hosting-headers.mjs",
+    "verify:icons": "node scripts/checks/verify-icons.mjs",
+    "verify:image": "node scripts/checks/verify-image.mjs",
+    "verify:line-endings": "node scripts/checks/verify-line-endings.mjs",
+    "verify:lists": "node scripts/checks/verify-lists.mjs",
+    "verify:migrations": "node scripts/checks/verify-migrations.mjs",
+    "verify:patterns": "node scripts/checks/verify-patterns.mjs",
+    "verify:python-imports": "node scripts/checks/verify-python-imports.mjs",
+    "verify:python-static": "node scripts/checks/verify-python-static.mjs",
+    "verify:renewals": "node scripts/checks/verify-renewals.mjs",
+    "verify:routes": "node scripts/checks/verify-routes.mjs",
+    "verify:secrets": "node scripts/checks/verify-secrets.mjs",
+    "verify:size": "node scripts/checks/verify-size.mjs",
+    "verify:specs": "node scripts/checks/verify-specs.mjs",
+    "verify:wiring": "node scripts/checks/verify-wiring.mjs",
+    "test:kit": "node scripts/checks/selftest.mjs",
+    "test:browser": "playwright test -c e2e/playwright.config.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.2.2",
@@ -39,6 +64,8 @@
     "typescript-eslint": "^8.58.0",
     "vite": "^8.0.4",
     "vite-plugin-javascript-obfuscator": "^3.1.0",
-    "vite-plugin-singlefile": "^2.3.2"
+    "vite-plugin-singlefile": "^2.3.2",
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.50.0"
   }
 }

@@ -1,0 +1,13 @@
+{
+  "owedCeiling": 2,
+  "lists": {
+    "src/App.tsx::simulationData.records": {
+      "status": "owed",
+      "why": "existed before the kit; not looked at yet"
+    },
+    "src/AppV2.tsx::simulationData.records": {
+      "status": "owed",
+      "why": "existed before the kit; not looked at yet"
+    }
+  }
+}

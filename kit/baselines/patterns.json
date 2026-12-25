@@ -1,0 +1,29 @@
+{
+  "direct-fetch": {
+    "src/AppV2.tsx": 3
+  },
+  "own-popup": {
+    "src/App.tsx": 3,
+    "src/AppV2.tsx": 3
+  },
+  "own-number-format": {
+    "src/App.tsx": 1,
+    "src/AppV2.tsx": 1
+  },
+  "endless-animation": {
+    "src/App.tsx": 3,
+    "src/AppV2.tsx": 3
+  },
+  "emoji-icon": {
+    "src/App.tsx": 30,
+    "src/AppV2.tsx": 32
+  },
+  "any-type": {
+    "src/App.tsx": 12,
+    "src/AppV2.tsx": 14
+  },
+  "tiny-text": {
+    "src/App.tsx": 88,
+    "src/AppV2.tsx": 101
+  }
+}

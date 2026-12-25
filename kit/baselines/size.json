@@ -1,0 +1,8 @@
+{
+  "lines": {
+    "src/App.tsx": 1464,
+    "src/AppV2.tsx": 1665,
+    "src/utils/finance.ts": 528,
+    "src/utils/financeV2.ts": 770
+  }
+}

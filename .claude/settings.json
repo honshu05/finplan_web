@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch --show-current)",
+      "Bash(npm run -s verify:*)",
+      "Bash(npm run verify:*)",
+      "Bash(scripts/kit/doctor.sh)",
+      "Bash(scripts/kit/proc.sh status)",
+      "Bash(scripts/kit/test-db.sh url)"
+    ],
+    "deny": ["Read(./.env)", "Read(./**/.env)", "Read(./deploy/cloud.env)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs\"" }] }
+    ]
+  }
+}

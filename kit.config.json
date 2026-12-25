@@ -1,0 +1,172 @@
+{
+  "//": "Settings of the shared checks. A command that does not apply stays listed in notApplicable with the reason; it is never deleted.",
+  "app": {
+    "name": "Finplan",
+    "slug": "finplan",
+    "productionBranch": "main"
+  },
+  "paths": {
+    "web": "src",
+    "python": "backend/app",
+    "tests": [
+      "e2e"
+    ]
+  },
+  "notApplicable": {
+    "verify:icons": "uses lucide-react SVG icons, no icon font list in index.html",
+    "verify:migrations": "static client-side app with no database or migrations",
+    "verify:routes": "static client-side app with no backend API",
+    "verify:python-imports": "no Python code in this repository",
+    "verify:python-static": "no Python code in this repository",
+    "verify:image": "no Docker image; static bundle deployed to GitHub Pages",
+    "verify:hosting-headers": "hosted on GitHub Pages, not Firebase Hosting",
+    "verify:cloud-config": "no cloudbuild.yaml; static site built and deployed via .github/workflows/deploy.yml"
+  },
+  "patterns": {
+    "//": "homes: files allowed to do what a rule forbids, e.g. {\"direct-fetch\": [\"src/net/request.ts\"]}. off: {\"rule\": \"reason\"}.",
+    "homes": {},
+    "off": {}
+  },
+  "secrets": {
+    "public": {}
+  },
+  "size": {
+    "web": 500,
+    "python": 800
+  },
+  "icons": {
+    "listFile": "frontend/index.html",
+    "listPattern": "icon_names=([^&\"]+)",
+    "usePatterns": [
+      "material-symbols-outlined[^>]*>\\s*([a-z0-9_]+)\\s*<",
+      "\\bicon(?:=|:\\s*)\"([a-z0-9_]+)\""
+    ],
+    "unusedCeiling": 0
+  },
+  "contrast": {
+    "file": "src/index.css",
+    "pairs": [
+      {
+        "theme": "@theme",
+        "text": "--color-text-primary",
+        "on": "--color-background"
+      },
+      {
+        "theme": "@theme",
+        "text": "--color-text-secondary",
+        "on": "--color-background"
+      },
+      {
+        "theme": "@theme",
+        "text": "--color-accent",
+        "on": "--color-background"
+      },
+      {
+        "theme": "@theme",
+        "text": "--color-accent-secondary",
+        "on": "--color-background"
+      },
+      {
+        "theme": "@theme",
+        "text": "--color-positive",
+        "on": "--color-background"
+      },
+      {
+        "theme": "@theme",
+        "text": "--color-negative",
+        "on": "--color-background"
+      }
+    ]
+  },
+  "image": {
+    "dockerfile": "Dockerfile",
+    "mustIgnore": [
+      ".git",
+      ".env",
+      "**/__pycache__",
+      "backend/.venv",
+      "backend/tests",
+      "backend/scripts",
+      "backend/seeds",
+      "node_modules",
+      "docs",
+      "plans"
+    ]
+  },
+  "cloud": {
+    "buildFile": "cloudbuild.yaml",
+    "requiredEnv": [
+      "ENVIRONMENT",
+      "BACKEND_CORS_ORIGINS"
+    ],
+    "requiredSecrets": [
+      "DATABASE_URL",
+      "SECRET_KEY"
+    ]
+  },
+  "migrations": {
+    "kind": "alembic",
+    "dir": "backend/alembic/versions",
+    "rowSecurity": true
+  },
+  "tenancy": {
+    "column": "tenant_id",
+    "runtimeRole": "app_runtime"
+  },
+  "routes": {
+    "gates": [
+      "Depends\\(\\s*(?:get_current_user|require_\\w+)",
+      "Security\\("
+    ]
+  },
+  "audit": {
+    "npm": [
+      "."
+    ],
+    "python": []
+  },
+  "pythonStatic": {
+    "cwd": "backend",
+    "target": "app"
+  },
+  "env": {
+    "ignore": []
+  },
+  "release": {
+    "script": ""
+  },
+  "network": [],
+  "suites": [
+    {
+      "name": "lint",
+      "run": [
+        "npm",
+        "run",
+        "-s",
+        "lint"
+      ],
+      "cwd": "."
+    },
+    {
+      "name": "build",
+      "run": [
+        "npm",
+        "run",
+        "-s",
+        "build"
+      ],
+      "cwd": "."
+    }
+  ],
+  "browser": {
+    "signIn": null,
+    "roles": [],
+    "publicPages": [
+      "/finplan_web/"
+    ],
+    "pages": {},
+    "ignoreConsole": [],
+    "callBudget": 8,
+    "allowRepeat": []
+  }
+}

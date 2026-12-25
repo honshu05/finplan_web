@@ -1,0 +1,18 @@
+# Manual start. Add `pull_request:` under `on:` when hosted minutes are available.
+name: checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/checks/selftest.mjs
+      # Types, tests and build need this app's own install and database steps: add them, then drop --checks-only.
+      - run: npm run -s verify:all -- --checks-only --offline

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Everything. Put the throwaway database on the same line:  DATABASE_URL="$(scripts/kit/test-db.sh url)" git push
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+npm run -s verify:all

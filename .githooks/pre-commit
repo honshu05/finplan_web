@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Seconds, no database. Turn on with: scripts/kit/doctor.sh --fix-hooks
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+for check in verify:secrets verify:line-endings verify:patterns verify:ai-anchors verify:specs verify:backlog verify:docs-links; do
+  npm run -s "$check"
+done
